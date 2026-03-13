@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Opening Remind Voice…</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f3f0ff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 40px 32px;
+      max-width: 360px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(103,58,183,0.12);
+    }
+    .icon { font-size: 56px; margin-bottom: 16px; }
+    h1 { color: #673AB7; font-size: 22px; margin-bottom: 8px; }
+    p  { color: #888; font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+      margin-bottom: 12px;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary { background: #673AB7; color: white; }
+    .btn-store   { background: #f3f0ff; color: #673AB7; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #e8e0f7;
+      border-top-color: #673AB7;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #status { color: #673AB7; font-size: 13px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">🔔</div>
+  <h1>Remind Voice</h1>
+  <div class="spinner" id="spinner"></div>
+  <p id="status">Opening your reminder…</p>
+  <a id="btn-open"  class="btn btn-primary" style="display:none">Open in App</a>
+  <a id="btn-store" class="btn btn-store"   style="display:none">
+    📥 Get Remind Voice — Free
+  </a>
+</div>
+
+<script>
+  const PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.rv.remindvoice';
+  const APP_STORE  = 'https://apps.apple.com/app/remind-voice/id0000000000'; // update with real ID
+
+  // Read reminder params from current URL query string
+  const params = window.location.search; // e.g. ?task=...&date=...&repeat=...
+  const deepLink = 'remindvoice://reminder' + params;
+
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const isIOS     = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const storeUrl  = isAndroid ? PLAY_STORE : APP_STORE;
+
+  const spinner   = document.getElementById('spinner');
+  const status    = document.getElementById('status');
+  const btnOpen   = document.getElementById('btn-open');
+  const btnStore  = document.getElementById('btn-store');
+
+  btnOpen.href  = deepLink;
+  btnStore.href = storeUrl;
+
+  function showFallback() {
+    spinner.style.display = 'none';
+    status.textContent = 'Remind Voice is not installed.';
+    btnStore.style.display = 'block';
+    // Auto-redirect to store after 1.5s
+    setTimeout(() => { window.location.href = storeUrl; }, 1500);
+  }
+
+  function tryOpen() {
+    // Try to open the app via custom scheme
+    window.location.href = deepLink;
+
+    // If page is still visible after 2s, app is not installed
+    const t = Date.now();
+    setTimeout(() => {
+      // If document is hidden the app opened successfully
+      if (document.hidden || Date.now() - t > 3000) return;
+      showFallback();
+    }, 2000);
+  }
+
+  // On mobile: auto-try to open app
+  if (isAndroid || isIOS) {
+    tryOpen();
+    // Also show manual buttons after a short delay
+    setTimeout(() => {
+      spinner.style.display = 'none';
+      status.textContent = 'Tap below if it didn\'t open automatically:';
+      btnOpen.style.display  = 'block';
+      btnStore.style.display = 'block';
+    }, 2500);
+  } else {
+    // Desktop: just show Play Store link
+    spinner.style.display = 'none';
+    status.textContent = 'Open this link on your Android phone.';
+    btnStore.style.display = 'block';
+  }
+</script>
+</body>
+</html>
